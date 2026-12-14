@@ -1,0 +1,58 @@
+
+name: Sync Upstream
+
+on:
+  schedule:
+    - cron: '30 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Sync upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/hezhanleiok/gate.git
+          git fetch upstream main
+
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "当前仓库已是最新版本，无需同步"
+            exit 0
+          fi
+
+          BASE=$(git merge-base HEAD upstream/main)
+
+          if ! git diff --quiet "$BASE" upstream/main -- .github/workflows/; then
+            echo "::error::上游工作流发生变化，请人工审核并同步"
+            exit 1
+          fi
+
+          if ! git merge --no-ff --no-edit upstream/main; then
+            git merge --abort
+            echo "::error::存在合并冲突，请手动处理"
+            exit 1
+          fi
+
+          git push origin main
+          echo "上游代码同步成功"
