@@ -232,7 +232,11 @@ def test_main_merges_multiple_mirrors_and_exports_multi_edge(server, monkeypatch
     assert "2 mirrors" in data["source"]
 
     lines = (tmp_path / "public" / "nodes.txt").read_text(encoding="utf-8").strip().splitlines()
-    assert len(lines) == 6
-    assert "public-vpn-1.opengw.net:443" in lines[0]
-    assert "public-vpn-3.opengw.net:443" in lines[2]
-    assert "public-vpn-4.opengw.net:8443" in lines[4]
+    assert sorted(line.rsplit("@", 1)[1] for line in lines) == [
+        "public-vpn-1.opengw.net:443",
+        "public-vpn-1.opengw.net:443",
+        "public-vpn-3.opengw.net:443",
+        "public-vpn-3.opengw.net:443",
+        "public-vpn-4.opengw.net:8443",
+        "public-vpn-4.opengw.net:8443",
+    ]
